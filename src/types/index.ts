@@ -6,7 +6,6 @@ export type PageId =
   | 'evacuation'
   | 'sos'
   | 'alerts'
-  | 'student-tracking'
   | 'teacher-tracking'
   | 'disaster-monitoring'
   | 'india-disasters'
@@ -14,7 +13,79 @@ export type PageId =
   | 'messaging'
   | 'safety-guides'
   | 'settings'
-  | 'profile';
+  | 'profile'
+  | 'auth';
+
+export interface SchoolRecord {
+  id: string;
+  code: string; // e.g. "KEC-VLR-2026"
+  name: string;
+  schoolType: string;
+  chairmanName: string;
+  chairmanDesignation: string;
+  state: string;
+  district: string;
+  city: string;
+  fullAddress: string;
+  pinCode: string;
+  registeredAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  mobile: string;
+  role: UserRole;
+  schoolId: string;
+  schoolCode: string;
+  schoolName: string;
+  designation?: string;
+  approvalStatus?: 'APPROVED' | 'PENDING' | 'REJECTED';
+  joinedAt: string;
+}
+
+export interface TeacherApprovalRequest {
+  id: string;
+  fullName: string;
+  email: string;
+  mobile: string;
+  schoolCode: string;
+  schoolName: string;
+  submittedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  assignedLocation?: string;
+  subject?: string;
+}
+
+export interface ChairmanRegistrationFormData {
+  fullName: string;
+  email: string;
+  mobile: string;
+  schoolName: string;
+  schoolType: string;
+  chairmanDesignation: string;
+  state: string;
+  district: string;
+  city: string;
+  fullAddress: string;
+  pinCode: string;
+  password: string;
+  confirmPassword: string;
+  otp: string;
+}
+
+export interface TeacherRegistrationFormData {
+  fullName: string;
+  email: string;
+  mobile: string;
+  schoolCode: string;
+  subject?: string;
+  assignedLocation?: string;
+  password: string;
+  confirmPassword: string;
+  otp: string;
+}
 
 export type MarkerType = 'EXIT_GATE' | 'ASSEMBLY_POINT';
 
@@ -53,12 +124,18 @@ export interface SOSRequest {
   service: EmergencyServiceType;
   emergencyType: string;
   location: string;
+  schoolName?: string;
+  schoolCode?: string;
+  schoolAddress?: string;
   latitude?: number;
   longitude?: number;
+  gpsAccuracyMeters?: number;
   message: string;
   additionalInfo?: string;
   timestamp: string;
-  status: 'Received' | 'Verifying' | 'Escalated to Control Room (Demo)' | 'Resolved';
+  status: 'Received' | 'Verifying' | 'Dispatched' | 'Escalated to Control Room (Demo)' | 'Resolved';
+  statusUpdatedAt?: string;
+  statusUpdatedBy?: string;
   assignedUnit?: string;
 }
 
@@ -120,6 +197,8 @@ export type TeacherEvacuationStatus =
   | 'Reached Assembly Point'
   | 'Needs Assistance';
 
+export type TeacherSafetyStatus = 'SAFE' | 'NEED HELP' | 'NOT RESPONDED';
+
 export interface TeacherRecord {
   id: string;
   name: string;
@@ -128,6 +207,10 @@ export interface TeacherRecord {
   assignedGroup: string;
   studentCount: number;
   currentLocation: string;
+  assignedLocation?: string;
+  gpsLocation?: string;
+  safetyStatus?: TeacherSafetyStatus;
+  responseTime?: string;
   x: number;
   y: number;
   evacuationStatus: TeacherEvacuationStatus;

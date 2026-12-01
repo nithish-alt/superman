@@ -1,0 +1,618 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES (Phase 3)
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSchoolCode(code) {
+      return code is string && code.size() >= 3 && code.size() <= 32 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (Pillar 2 - Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserAuthIndex(data, uid) {
+      return data.keys().hasAll(['uid', 'primarySchoolCode', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'primarySchoolCode', 'fullName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.primarySchoolCode is string
+        && isValidSchoolCode(data.primarySchoolCode)
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSchoolLookup(data, schoolCode) {
+      return data.keys().hasAll(['schoolCode', 'schoolName', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'schoolCode', 'schoolName', 'schoolType', 'city', 'district', 'state',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && (!('schoolType' in data) || (data.schoolType is string && data.schoolType.size() >= 2 && data.schoolType.size() <= 120))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 100))
+        && (!('district' in data) || (data.district is string && data.district.size() >= 1 && data.district.size() <= 100))
+        && (!('state' in data) || (data.state is string && data.state.size() >= 2 && data.state.size() <= 100))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolInstitution(data, schoolCode) {
+      return data.keys().hasAll([
+          'schoolCode', 'schoolName', 'chairmanUid', 'chairmanName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolCode', 'schoolName', 'chairmanUid', 'chairmanName',
+          'schoolType', 'chairmanDesignation', 'state', 'district', 'city', 'fullAddress', 'pinCode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && data.chairmanUid is string
+        && isValidId(data.chairmanUid)
+        && data.chairmanName is string
+        && data.chairmanName.size() >= 2
+        && data.chairmanName.size() <= 100
+        && (!('schoolType' in data) || (data.schoolType is string && data.schoolType.size() >= 2 && data.schoolType.size() <= 120))
+        && (!('chairmanDesignation' in data) || (data.chairmanDesignation is string && data.chairmanDesignation.size() >= 2 && data.chairmanDesignation.size() <= 120))
+        && (!('state' in data) || (data.state is string && data.state.size() >= 2 && data.state.size() <= 100))
+        && (!('district' in data) || (data.district is string && data.district.size() >= 1 && data.district.size() <= 100))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 100))
+        && (!('fullAddress' in data) || (data.fullAddress is string && data.fullAddress.size() >= 2 && data.fullAddress.size() <= 300))
+        && (!('pinCode' in data) || (data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 12))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInstitutionMember(data, schoolCode, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'role', 'schoolCode', 'schoolName',
+          'designation', 'status', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'role', 'schoolCode', 'schoolName',
+          'chairmanUid', 'designation', 'assignedLocation', 'subject',
+          'status', 'joinedAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.role is string
+        && data.role in ['CHAIRMAN', 'TEACHER']
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && (!('chairmanUid' in data) || (data.chairmanUid is string && isValidId(data.chairmanUid)))
+        && data.designation is string
+        && data.designation.size() >= 1
+        && data.designation.size() <= 120
+        && (!('assignedLocation' in data) || (data.assignedLocation is string && data.assignedLocation.size() >= 1 && data.assignedLocation.size() <= 140))
+        && (!('subject' in data) || (data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120))
+        && data.status is string
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED', 'REVOKED']
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivateContact(data, schoolCode, uid) {
+      return data.keys().hasAll(['uid', 'email', 'schoolCode', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'mobile', 'schoolCode', 'chairmanUid', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 30))
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && (!('chairmanUid' in data) || (data.chairmanUid is string && isValidId(data.chairmanUid)))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyBroadcastAlert(data, schoolCode, alertId) {
+      return data.keys().hasAll([
+          'alertId', 'category', 'title', 'message', 'priority',
+          'senderUid', 'senderName', 'schoolCode', 'schoolName',
+          'recipientUids', 'totalRecipients', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId', 'category', 'title', 'message', 'priority',
+          'senderUid', 'senderName', 'schoolCode', 'schoolName',
+          'recipientUids', 'totalRecipients', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.alertId is string
+        && isValidId(data.alertId)
+        && data.alertId == alertId
+        && data.category is string
+        && data.category in ['FIRE', 'FLOOD', 'EARTHQUAKE', 'CYCLONE']
+        && data.title is string
+        && data.title.size() >= 5
+        && data.title.size() <= 160
+        && data.message is string
+        && data.message.size() >= 20
+        && data.message.size() <= 1200
+        && data.priority is string
+        && data.priority == 'CRITICAL'
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.senderName is string
+        && data.senderName.size() >= 2
+        && data.senderName.size() <= 120
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && data.recipientUids is list
+        && data.recipientUids.size() <= 250
+        && data.totalRecipients is int
+        && data.totalRecipients >= 0
+        && data.totalRecipients == data.recipientUids.size()
+        && !(data.senderUid in data.recipientUids)
+        && data.status is string
+        && (
+          (
+            data.recipientUids.size() == 0
+            && data.status == 'CREATED_NO_TEACHERS'
+          )
+          || (
+            data.recipientUids.size() > 0
+            && data.status == 'ACTIVE_BROADCAST'
+            && data.recipientUids[0] is string
+            && isValidId(data.recipientUids[0])
+            && data.recipientUids[data.recipientUids.size() - 1] is string
+            && isValidId(data.recipientUids[data.recipientUids.size() - 1])
+          )
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertDeliveryReceipt(data, schoolCode, alertId, teacherUid) {
+      return data.keys().hasAll([
+          'alertId', 'schoolCode', 'senderUid', 'teacherUid', 'teacherName',
+          'delivered', 'acknowledged', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId', 'schoolCode', 'senderUid', 'teacherUid', 'teacherName',
+          'delivered', 'deliveredAt', 'acknowledged', 'acknowledgedAt', 'updatedAt'
+        ])
+        && data.alertId is string
+        && isValidId(data.alertId)
+        && data.alertId == alertId
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.teacherUid is string
+        && isValidId(data.teacherUid)
+        && data.teacherUid == teacherUid
+        && data.teacherName is string
+        && data.teacherName.size() >= 2
+        && data.teacherName.size() <= 100
+        && data.delivered is bool
+        && data.acknowledged is bool
+        && (!('deliveredAt' in data) || data.deliveredAt is timestamp)
+        && (!('acknowledgedAt' in data) || data.acknowledgedAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // RELATIONAL / RBAC HELPERS (Tiered Identity)
+    // =========================================================================
+    function getSchool(schoolCode) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)).data;
+    }
+
+    function getSchoolAfter(schoolCode) {
+      return getAfter(/databases/$(database)/documents/schools/$(schoolCode)).data;
+    }
+
+    function getMember(schoolCode, uid) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)/members/$(uid)).data;
+    }
+
+    function isSchoolChairman(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && getSchool(schoolCode).schoolCode == schoolCode
+        && getSchool(schoolCode).chairmanUid == request.auth.uid;
+    }
+
+    function isVerifiedChairmanMember(schoolCode) {
+      return isSchoolChairman(schoolCode)
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && getMember(schoolCode, request.auth.uid).uid == request.auth.uid
+        && getMember(schoolCode, request.auth.uid).schoolCode == schoolCode
+        && getMember(schoolCode, request.auth.uid).role == 'CHAIRMAN'
+        && getMember(schoolCode, request.auth.uid).status == 'APPROVED';
+    }
+
+    function isApprovedTeacherMember(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && getSchool(schoolCode).schoolCode == schoolCode
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && getMember(schoolCode, request.auth.uid).uid == request.auth.uid
+        && getMember(schoolCode, request.auth.uid).schoolCode == schoolCode
+        && getMember(schoolCode, request.auth.uid).role == 'TEACHER'
+        && getMember(schoolCode, request.auth.uid).status == 'APPROVED';
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // 0. Per-User School Lookup Index: /users/{uid}
+    match /users/{uid} {
+      allow get: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserAuthIndex(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(incoming().primarySchoolCode)/members/$(uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserAuthIndex(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(incoming().primarySchoolCode)/members/$(uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['primarySchoolCode', 'fullName', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 0b. Non-sensitive School Directory Lookup: /schoolDirectory/{schoolCode}
+    match /schoolDirectory/{schoolCode} {
+      allow get: if isVerifiedUser() && isValidSchoolCode(schoolCode);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidPublicSchoolLookup(incoming(), schoolCode)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+        && getSchoolAfter(schoolCode).chairmanUid == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidPublicSchoolLookup(incoming(), schoolCode)
+        && isVerifiedChairmanMember(schoolCode)
+        && incoming().schoolCode == existing().schoolCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'schoolType', 'city', 'district', 'state', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 1. Institutions: /schools/{schoolCode}
+    match /schools/{schoolCode} {
+      allow get: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && (
+          isVerifiedChairmanMember(schoolCode)
+          || isApprovedTeacherMember(schoolCode)
+        );
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidSchoolInstitution(incoming(), schoolCode)
+        && incoming().chairmanUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidSchoolInstitution(incoming(), schoolCode)
+        && existing().chairmanUid == request.auth.uid
+        && isVerifiedChairmanMember(schoolCode)
+        && incoming().schoolCode == existing().schoolCode
+        && incoming().chairmanUid == existing().chairmanUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'chairmanName', 'schoolType', 'chairmanDesignation',
+          'state', 'district', 'city', 'fullAddress', 'pinCode', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // 2. Institution Members: /schools/{schoolCode}/members/{uid}
+      match /members/{uid} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && (request.auth.uid == uid || isVerifiedChairmanMember(schoolCode));
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || resource.data.uid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && isValidInstitutionMember(incoming(), schoolCode, uid)
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+          && (
+            (
+              incoming().role == 'CHAIRMAN'
+              && getSchoolAfter(schoolCode).chairmanUid == request.auth.uid
+              && (!('chairmanUid' in incoming()) || incoming().chairmanUid == request.auth.uid)
+              && incoming().status == 'APPROVED'
+            )
+            || (
+              incoming().role == 'TEACHER'
+              && getSchoolAfter(schoolCode).chairmanUid != request.auth.uid
+              && !('chairmanUid' in incoming())
+              && incoming().status == 'PENDING'
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && isValidInstitutionMember(incoming(), schoolCode, uid)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().schoolCode == existing().schoolCode
+          && (('chairmanUid' in incoming()) == ('chairmanUid' in existing()))
+          && (!('chairmanUid' in existing()) || incoming().chairmanUid == existing().chairmanUid)
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Member updates own non-privileged profile details
+            (
+              request.auth.uid == uid
+              && existing().status in ['PENDING', 'APPROVED']
+              && incoming().status == existing().status
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'fullName', 'designation', 'assignedLocation', 'subject', 'schoolName', 'updatedAt'
+              ])
+            )
+            ||
+            // Action 2: Institution Chairman approves, rejects, or revokes a Teacher
+            (
+              request.auth.uid != uid
+              && isVerifiedChairmanMember(schoolCode)
+              && existing().role == 'TEACHER'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && (
+                (existing().status == 'PENDING' && incoming().status in ['APPROVED', 'REJECTED'])
+                || (existing().status == 'APPROVED' && incoming().status == 'REVOKED')
+                || (existing().status in ['REJECTED', 'REVOKED'] && incoming().status == 'APPROVED')
+              )
+            )
+          );
+
+        allow delete: if false;
+
+        // 3. Isolated PII Contact Subcollection: /schools/{schoolCode}/members/{uid}/private/contact
+        match /private/{contactDocId} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(uid)
+            && contactDocId == 'contact'
+            && (request.auth.uid == uid || isVerifiedChairmanMember(schoolCode));
+
+          allow list: if false;
+
+          allow create, update: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(uid)
+            && contactDocId == 'contact'
+            && isValidMemberPrivateContact(incoming(), schoolCode, uid)
+            && request.auth.uid == uid
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/members/$(uid))
+            && (
+              !('chairmanUid' in incoming())
+              || (
+                existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+                && incoming().chairmanUid == getSchoolAfter(schoolCode).chairmanUid
+              )
+            );
+
+          allow delete: if false;
+        }
+      }
+
+      // 4. Emergency Broadcast Alerts: /schools/{schoolCode}/alerts/{alertId}
+      match /alerts/{alertId} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(alertId)
+          && existing().schoolCode == schoolCode
+          && existing().alertId == alertId
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || (
+              isApprovedTeacherMember(schoolCode)
+              && request.auth.uid in existing().recipientUids
+            )
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && (
+            (isVerifiedChairmanMember(schoolCode) && resource.data.senderUid == request.auth.uid)
+            || (
+              isApprovedTeacherMember(schoolCode)
+              && request.auth.uid in resource.data.recipientUids
+            )
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(alertId)
+          && isValidEmergencyBroadcastAlert(incoming(), schoolCode, alertId)
+          && incoming().senderUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isVerifiedChairmanMember(schoolCode);
+
+        // Emergency announcements are strictly immutable once created
+        allow update: if false;
+        allow delete: if false;
+
+        // 5. Per-Teacher Delivery & Acknowledgement Receipts:
+        //    /schools/{schoolCode}/alerts/{alertId}/receipts/{teacherUid}
+        match /receipts/{teacherUid} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && existing().schoolCode == schoolCode
+            && existing().alertId == alertId
+            && existing().teacherUid == teacherUid
+            && (
+              (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+              || isVerifiedChairmanMember(schoolCode)
+            );
+
+          allow list: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && resource.data.schoolCode == schoolCode
+            && resource.data.alertId == alertId
+            && (
+              (isVerifiedChairmanMember(schoolCode) && resource.data.senderUid == request.auth.uid)
+              || (isApprovedTeacherMember(schoolCode) && resource.data.teacherUid == request.auth.uid)
+            );
+
+          // Chairman creates initial pending receipts atomically alongside the alert
+          allow create: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && isValidAlertDeliveryReceipt(incoming(), schoolCode, alertId, teacherUid)
+            && incoming().senderUid == request.auth.uid
+            && incoming().delivered == false
+            && incoming().acknowledged == false
+            && !('deliveredAt' in incoming())
+            && !('acknowledgedAt' in incoming())
+            && incoming().updatedAt == request.time
+            && isVerifiedChairmanMember(schoolCode)
+            && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/alerts/$(alertId))
+            && getAfter(/databases/$(database)/documents/schools/$(schoolCode)/alerts/$(alertId)).data.senderUid == request.auth.uid;
+
+          // Tier 2 Action-based updates strictly scoped to the approved target Teacher
+          allow update: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && existing().schoolCode == schoolCode
+            && existing().alertId == alertId
+            && existing().teacherUid == teacherUid
+            && isValidAlertDeliveryReceipt(incoming(), schoolCode, alertId, teacherUid)
+            && incoming().alertId == existing().alertId
+            && incoming().schoolCode == existing().schoolCode
+            && incoming().senderUid == existing().senderUid
+            && incoming().teacherUid == existing().teacherUid
+            && incoming().teacherName == existing().teacherName
+            && incoming().updatedAt == request.time
+            && request.auth.uid == teacherUid
+            && isApprovedTeacherMember(schoolCode)
+            && (
+              // Action 1: Mark Delivered when Teacher client receives broadcast
+              (
+                existing().delivered == false
+                && incoming().delivered == true
+                && incoming().deliveredAt == request.time
+                && incoming().acknowledged == existing().acknowledged
+                && incoming().diff(existing()).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'updatedAt'])
+              )
+              ||
+              // Action 2: Teacher clicks ACKNOWLEDGE (terminal lock once acknowledged == true)
+              (
+                existing().acknowledged == false
+                && incoming().acknowledged == true
+                && incoming().acknowledgedAt == request.time
+                && incoming().delivered == true
+                && (
+                  (existing().delivered == true && incoming().deliveredAt == existing().deliveredAt
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'acknowledgedAt', 'updatedAt']))
+                  ||
+                  (existing().delivered == false && incoming().deliveredAt == request.time
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'acknowledged', 'acknowledgedAt', 'updatedAt']))
+                )
+              )
+            );
+
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}

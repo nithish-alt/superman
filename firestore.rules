@@ -1,0 +1,1569 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES (Phase 3)
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSchoolCode(code) {
+      return code is string && code.size() >= 3 && code.size() <= 32 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (Pillar 2 - Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserAuthIndex(data, uid) {
+      return data.keys().hasAll(['uid', 'primarySchoolCode', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'primarySchoolCode', 'fullName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.primarySchoolCode is string
+        && isValidSchoolCode(data.primarySchoolCode)
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSchoolLookup(data, schoolCode) {
+      return data.keys().hasAll(['schoolCode', 'schoolName', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'schoolCode', 'schoolName', 'schoolType', 'city', 'district', 'state',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && (!('schoolType' in data) || (data.schoolType is string && data.schoolType.size() >= 2 && data.schoolType.size() <= 120))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 100))
+        && (!('district' in data) || (data.district is string && data.district.size() >= 1 && data.district.size() <= 100))
+        && (!('state' in data) || (data.state is string && data.state.size() >= 2 && data.state.size() <= 100))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolInstitution(data, schoolCode) {
+      return data.keys().hasAll([
+          'schoolCode', 'schoolName', 'chairmanUid', 'chairmanName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolCode', 'schoolName', 'chairmanUid', 'chairmanName',
+          'schoolType', 'chairmanDesignation', 'state', 'district', 'city', 'fullAddress', 'pinCode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && data.chairmanUid is string
+        && isValidId(data.chairmanUid)
+        && data.chairmanName is string
+        && data.chairmanName.size() >= 2
+        && data.chairmanName.size() <= 100
+        && (!('schoolType' in data) || (data.schoolType is string && data.schoolType.size() >= 2 && data.schoolType.size() <= 120))
+        && (!('chairmanDesignation' in data) || (data.chairmanDesignation is string && data.chairmanDesignation.size() >= 2 && data.chairmanDesignation.size() <= 120))
+        && (!('state' in data) || (data.state is string && data.state.size() >= 2 && data.state.size() <= 100))
+        && (!('district' in data) || (data.district is string && data.district.size() >= 1 && data.district.size() <= 100))
+        && (!('city' in data) || (data.city is string && data.city.size() >= 1 && data.city.size() <= 100))
+        && (!('fullAddress' in data) || (data.fullAddress is string && data.fullAddress.size() >= 2 && data.fullAddress.size() <= 300))
+        && (!('pinCode' in data) || (data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 12))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInstitutionMember(data, schoolCode, uid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'role', 'schoolCode', 'schoolName',
+          'designation', 'status', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'role', 'schoolCode', 'schoolName',
+          'chairmanUid', 'designation', 'assignedLocation', 'subject',
+          'status', 'joinedAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.role is string
+        && data.role in ['CHAIRMAN', 'TEACHER']
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && (!('chairmanUid' in data) || (data.chairmanUid is string && isValidId(data.chairmanUid)))
+        && data.designation is string
+        && data.designation.size() >= 1
+        && data.designation.size() <= 120
+        && (!('assignedLocation' in data) || (data.assignedLocation is string && data.assignedLocation.size() >= 1 && data.assignedLocation.size() <= 140))
+        && (!('subject' in data) || (data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120))
+        && data.status is string
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED', 'REVOKED']
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivateContact(data, schoolCode, uid) {
+      return data.keys().hasAll(['uid', 'email', 'schoolCode', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'mobile', 'schoolCode', 'chairmanUid', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 30))
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && (!('chairmanUid' in data) || (data.chairmanUid is string && isValidId(data.chairmanUid)))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyBroadcastAlert(data, schoolCode, alertId) {
+      return data.keys().hasAll([
+          'alertId', 'category', 'title', 'message', 'priority',
+          'senderUid', 'senderName', 'schoolCode', 'schoolName',
+          'recipientUids', 'totalRecipients', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId', 'category', 'title', 'message', 'priority',
+          'senderUid', 'senderName', 'schoolCode', 'schoolName',
+          'recipientUids', 'totalRecipients', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.alertId is string
+        && isValidId(data.alertId)
+        && data.alertId == alertId
+        && data.category is string
+        && data.category in ['FIRE', 'FLOOD', 'EARTHQUAKE', 'CYCLONE']
+        && data.title is string
+        && data.title.size() >= 5
+        && data.title.size() <= 160
+        && data.message is string
+        && data.message.size() >= 20
+        && data.message.size() <= 1200
+        && data.priority is string
+        && data.priority == 'CRITICAL'
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.senderName is string
+        && data.senderName.size() >= 2
+        && data.senderName.size() <= 120
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.schoolName is string
+        && data.schoolName.size() >= 2
+        && data.schoolName.size() <= 140
+        && data.recipientUids is list
+        && data.recipientUids.size() <= 250
+        && data.totalRecipients is int
+        && data.totalRecipients >= 0
+        && data.totalRecipients == data.recipientUids.size()
+        && !(data.senderUid in data.recipientUids)
+        && data.status is string
+        && (
+          (
+            data.recipientUids.size() == 0
+            && data.status == 'CREATED_NO_TEACHERS'
+          )
+          || (
+            data.recipientUids.size() > 0
+            && data.status == 'ACTIVE_BROADCAST'
+            && data.recipientUids[0] is string
+            && isValidId(data.recipientUids[0])
+            && data.recipientUids[data.recipientUids.size() - 1] is string
+            && isValidId(data.recipientUids[data.recipientUids.size() - 1])
+          )
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertDeliveryReceipt(data, schoolCode, alertId, teacherUid) {
+      return data.keys().hasAll([
+          'alertId', 'schoolCode', 'senderUid', 'teacherUid', 'teacherName',
+          'delivered', 'acknowledged', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'alertId', 'schoolCode', 'senderUid', 'teacherUid', 'teacherName',
+          'delivered', 'deliveredAt', 'acknowledged', 'acknowledgedAt', 'updatedAt'
+        ])
+        && data.alertId is string
+        && isValidId(data.alertId)
+        && data.alertId == alertId
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.teacherUid is string
+        && isValidId(data.teacherUid)
+        && data.teacherUid == teacherUid
+        && data.teacherName is string
+        && data.teacherName.size() >= 2
+        && data.teacherName.size() <= 100
+        && data.delivered is bool
+        && data.acknowledged is bool
+        && (!('deliveredAt' in data) || data.deliveredAt is timestamp)
+        && (!('acknowledgedAt' in data) || data.acknowledgedAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // NEW MESSAGING, PRESENCE, SAFETY REPORTING & DEVICE VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidSchoolPresence(data, schoolCode, uid) {
+      return data.keys().hasAll([
+          'uid', 'schoolCode', 'fullName', 'role', 'designation',
+          'online', 'lastActiveAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'schoolCode', 'fullName', 'role', 'designation',
+          'assignedLocation', 'online', 'lastActiveAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.role is string
+        && data.role in ['CHAIRMAN', 'TEACHER']
+        && data.designation is string
+        && data.designation.size() >= 1
+        && data.designation.size() <= 120
+        && (!('assignedLocation' in data) || (data.assignedLocation is string && data.assignedLocation.size() >= 1 && data.assignedLocation.size() <= 140))
+        && data.online is bool
+        && data.lastActiveAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, schoolCode, conversationId) {
+      return data.keys().hasAll([
+          'conversationId', 'schoolCode', 'conversationType', 'title',
+          'createdByUid', 'createdByName', 'participantUids',
+          'lastMessageAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'conversationId', 'schoolCode', 'conversationType', 'channelCategory', 'title', 'description',
+          'createdByUid', 'createdByName', 'participantUids',
+          'lastMessageText', 'lastMessagePriority', 'lastSenderUid', 'lastSenderName',
+          'lastMessageAt', 'createdAt', 'updatedAt'
+        ])
+        && data.conversationId is string
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.conversationType is string
+        && data.conversationType in ['DIRECT', 'GROUP', 'BROADCAST']
+        && (!('channelCategory' in data) || data.channelCategory in ['COMMAND', 'ALL_STAFF', 'CLASS_GROUP', 'FLOOR_MARSHALS', 'MEDICAL', 'SECURITY', 'BROADCAST', 'DIRECT'])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.createdByUid is string
+        && isValidId(data.createdByUid)
+        && data.createdByName is string
+        && data.createdByName.size() >= 2
+        && data.createdByName.size() <= 120
+        && data.participantUids is list
+        && data.participantUids.size() >= 1
+        && data.participantUids.size() <= 250
+        && data.participantUids[0] is string
+        && isValidId(data.participantUids[0])
+        && data.participantUids[data.participantUids.size() - 1] is string
+        && isValidId(data.participantUids[data.participantUids.size() - 1])
+        && (
+          data.conversationType != 'DIRECT'
+          || (
+            data.participantUids.size() == 2
+            && data.participantUids[0] != data.participantUids[1]
+          )
+        )
+        && (!('lastMessageText' in data) || (data.lastMessageText is string && data.lastMessageText.size() <= 500))
+        && (!('lastMessagePriority' in data) || data.lastMessagePriority in ['NORMAL', 'HIGH', 'CRITICAL', 'SAFETY_CONFIRMATION'])
+        && (!('lastSenderUid' in data) || (data.lastSenderUid is string && isValidId(data.lastSenderUid)))
+        && (!('lastSenderName' in data) || (data.lastSenderName is string && data.lastSenderName.size() >= 2 && data.lastSenderName.size() <= 120))
+        && data.lastMessageAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, schoolCode, conversationId, messageId) {
+      return data.keys().hasAll([
+          'messageId', 'conversationId', 'schoolCode',
+          'senderUid', 'senderName', 'senderRole',
+          'text', 'kind', 'priority', 'requiresAck',
+          'targetUids', 'clientRequestId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'conversationId', 'schoolCode',
+          'senderUid', 'senderName', 'senderRole',
+          'text', 'kind', 'priority', 'requiresAck',
+          'category', 'locationTag', 'affectedBuilding', 'affectedFloor',
+          'assemblyPoint', 'targetScopeLabel',
+          'lat', 'lng', 'accuracyMeters', 'locationCapturedAtMs',
+          'incidentType',
+          'attachmentName', 'attachmentMimeType', 'attachmentSizeBytes', 'attachmentDataUrl',
+          'headcountTotal', 'headcountEvacuated', 'headcountMissing', 'headcountNeedsAssistance',
+          'targetUids', 'clientRequestId', 'createdAt'
+        ])
+        && data.messageId is string
+        && isValidId(data.messageId)
+        && data.messageId == messageId
+        && data.conversationId is string
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.senderUid is string
+        && isValidId(data.senderUid)
+        && data.senderName is string
+        && data.senderName.size() >= 2
+        && data.senderName.size() <= 120
+        && data.senderRole is string
+        && data.senderRole in ['CHAIRMAN', 'TEACHER']
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 2000
+        && data.kind is string
+        && data.kind in ['CHAT', 'EMERGENCY_BROADCAST', 'SAFETY_UPDATE', 'LOCATION_SHARE', 'INCIDENT_REPORT', 'STUDENT_HEADCOUNT']
+        && data.priority is string
+        && data.priority in ['NORMAL', 'HIGH', 'CRITICAL', 'SAFETY_CONFIRMATION']
+        && data.requiresAck is bool
+        && (!('category' in data) || data.category in ['FIRE', 'FLOOD', 'EARTHQUAKE', 'CYCLONE', 'EVACUATION', 'MEDICAL', 'SECURITY', 'SAFETY_CONFIRMATION', 'GENERAL'])
+        && (!('locationTag' in data) || (data.locationTag is string && data.locationTag.size() >= 1 && data.locationTag.size() <= 140))
+        && (!('affectedBuilding' in data) || (data.affectedBuilding is string && data.affectedBuilding.size() >= 1 && data.affectedBuilding.size() <= 120))
+        && (!('affectedFloor' in data) || (data.affectedFloor is string && data.affectedFloor.size() >= 1 && data.affectedFloor.size() <= 80))
+        && (!('assemblyPoint' in data) || (data.assemblyPoint is string && data.assemblyPoint.size() >= 1 && data.assemblyPoint.size() <= 140))
+        && (!('targetScopeLabel' in data) || (data.targetScopeLabel is string && data.targetScopeLabel.size() >= 1 && data.targetScopeLabel.size() <= 160))
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('accuracyMeters' in data) || (data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000))
+        && (!('locationCapturedAtMs' in data) || (data.locationCapturedAtMs is int && data.locationCapturedAtMs >= 0))
+        && (!('incidentType' in data) || data.incidentType in ['FIRE', 'FLOODING', 'EARTHQUAKE_DAMAGE', 'BLOCKED_ROUTE', 'INJURED_PERSONS', 'OTHER_HAZARD'])
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() >= 1 && data.attachmentName.size() <= 160))
+        && (!('attachmentMimeType' in data) || (data.attachmentMimeType is string && data.attachmentMimeType.size() >= 1 && data.attachmentMimeType.size() <= 120))
+        && (!('attachmentSizeBytes' in data) || (data.attachmentSizeBytes is int && data.attachmentSizeBytes >= 0 && data.attachmentSizeBytes <= 25000000))
+        && (!('attachmentDataUrl' in data) || (data.attachmentDataUrl is string && data.attachmentDataUrl.size() <= 140000))
+        && (!('headcountTotal' in data) || (data.headcountTotal is int && data.headcountTotal >= 1 && data.headcountTotal <= 5000))
+        && (!('headcountEvacuated' in data) || (data.headcountEvacuated is int && data.headcountEvacuated >= 0 && data.headcountEvacuated <= 5000))
+        && (!('headcountMissing' in data) || (data.headcountMissing is int && data.headcountMissing >= 0 && data.headcountMissing <= 5000))
+        && (!('headcountNeedsAssistance' in data) || (data.headcountNeedsAssistance is int && data.headcountNeedsAssistance >= 0 && data.headcountNeedsAssistance <= 5000))
+        && data.targetUids is list
+        && data.targetUids.size() <= 250
+        && (
+          data.targetUids.size() == 0
+          || (
+            data.targetUids[0] is string
+            && isValidId(data.targetUids[0])
+            && data.targetUids[data.targetUids.size() - 1] is string
+            && isValidId(data.targetUids[data.targetUids.size() - 1])
+          )
+        )
+        && data.clientRequestId is string
+        && isValidId(data.clientRequestId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConversationReadState(data, schoolCode, conversationId, uid) {
+      return data.keys().hasAll([
+          'uid', 'schoolCode', 'conversationId', 'lastDeliveredAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'schoolCode', 'conversationId', 'lastDeliveredAt', 'lastReadAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.conversationId is string
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.lastDeliveredAt is timestamp
+        && (!('lastReadAt' in data) || data.lastReadAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessageAcknowledgement(data, schoolCode, conversationId, messageId, teacherUid) {
+      return data.keys().hasAll([
+          'messageId', 'conversationId', 'schoolCode',
+          'teacherUid', 'teacherName', 'acknowledged', 'acknowledgedAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId', 'conversationId', 'schoolCode',
+          'teacherUid', 'teacherName', 'acknowledged', 'note', 'acknowledgedAt'
+        ])
+        && data.messageId is string
+        && isValidId(data.messageId)
+        && data.messageId == messageId
+        && data.conversationId is string
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.teacherUid is string
+        && isValidId(data.teacherUid)
+        && data.teacherUid == teacherUid
+        && data.teacherName is string
+        && data.teacherName.size() >= 2
+        && data.teacherName.size() <= 100
+        && data.acknowledged == true
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+        && data.acknowledgedAt is timestamp;
+    }
+
+    function isValidTeacherSafetyReport(data, schoolCode, teacherUid) {
+      return data.keys().hasAll([
+          'uid', 'schoolCode', 'teacherName', 'designation',
+          'status', 'locationConsent', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'schoolCode', 'teacherName', 'designation', 'assignedLocation',
+          'building', 'floor',
+          'status', 'note', 'assemblyPoint', 'locationConsent',
+          'lat', 'lng', 'accuracyMeters', 'locationCapturedAtMs', 'updatedByUid', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == teacherUid
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.teacherName is string
+        && data.teacherName.size() >= 2
+        && data.teacherName.size() <= 100
+        && data.designation is string
+        && data.designation.size() >= 1
+        && data.designation.size() <= 120
+        && (!('assignedLocation' in data) || (data.assignedLocation is string && data.assignedLocation.size() >= 1 && data.assignedLocation.size() <= 140))
+        && (!('building' in data) || (data.building is string && data.building.size() >= 1 && data.building.size() <= 100))
+        && (!('floor' in data) || (data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 60))
+        && data.status is string
+        && data.status in ['NOT_RESPONDED', 'NEED_HELP', 'REACHED_PLACE']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('assemblyPoint' in data) || (data.assemblyPoint is string && data.assemblyPoint.size() <= 140))
+        && data.locationConsent is string
+        && data.locationConsent in ['GRANTED', 'DENIED', 'UNAVAILABLE', 'SKIPPED']
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('accuracyMeters' in data) || (data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000))
+        && (!('locationCapturedAtMs' in data) || (data.locationCapturedAtMs is int && data.locationCapturedAtMs >= 0))
+        && (
+          (data.locationConsent == 'GRANTED' && ('lat' in data) && ('lng' in data))
+          || (data.locationConsent != 'GRANTED' && !('lat' in data) && !('lng' in data))
+        )
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && isValidId(data.updatedByUid)))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyHistoryEntry(data, schoolCode, teacherUid, historyId) {
+      return data.keys().hasAll([
+          'historyId', 'uid', 'teacherName', 'schoolCode',
+          'previousStatus', 'newStatus', 'locationConsent', 'changedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'historyId', 'uid', 'teacherName', 'schoolCode',
+          'previousStatus', 'newStatus', 'note', 'assemblyPoint', 'locationConsent',
+          'lat', 'lng', 'accuracyMeters', 'changedByUid', 'createdAt'
+        ])
+        && data.historyId is string
+        && isValidId(data.historyId)
+        && data.historyId == historyId
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == teacherUid
+        && data.teacherName is string
+        && data.teacherName.size() >= 2
+        && data.teacherName.size() <= 100
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.previousStatus is string
+        && data.previousStatus in ['NOT_RESPONDED', 'NEED_HELP', 'REACHED_PLACE']
+        && data.newStatus is string
+        && data.newStatus in ['NOT_RESPONDED', 'NEED_HELP', 'REACHED_PLACE']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('assemblyPoint' in data) || (data.assemblyPoint is string && data.assemblyPoint.size() <= 140))
+        && data.locationConsent is string
+        && data.locationConsent in ['GRANTED', 'DENIED', 'UNAVAILABLE', 'SKIPPED']
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('accuracyMeters' in data) || (data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 100000))
+        && data.changedByUid is string
+        && isValidId(data.changedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserDeviceToken(data, schoolCode, deviceId) {
+      return data.keys().hasAll([
+          'deviceId', 'uid', 'schoolCode', 'token', 'platform', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'deviceId', 'uid', 'schoolCode', 'token', 'platform', 'updatedAt'
+        ])
+        && data.deviceId is string
+        && isValidId(data.deviceId)
+        && data.deviceId == deviceId
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.schoolCode is string
+        && isValidSchoolCode(data.schoolCode)
+        && data.schoolCode == schoolCode
+        && data.token is string
+        && data.token.size() >= 20
+        && data.token.size() <= 512
+        && data.platform is string
+        && data.platform.size() >= 2
+        && data.platform.size() <= 64
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // RELATIONAL / RBAC HELPERS (Tiered Identity - Single-Fetch Pure Evaluators)
+    // =========================================================================
+    function getSchool(schoolCode) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)).data;
+    }
+
+    function getSchoolAfter(schoolCode) {
+      return getAfter(/databases/$(database)/documents/schools/$(schoolCode)).data;
+    }
+
+    function getMember(schoolCode, uid) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)/members/$(uid)).data;
+    }
+
+    function getConversation(schoolCode, conversationId) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId)).data;
+    }
+
+    function getConversationMessage(schoolCode, conversationId, messageId) {
+      return get(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId)/messages/$(messageId)).data;
+    }
+
+    function isSchoolChairmanData(schoolData, schoolCode) {
+      return schoolData.schoolCode == schoolCode
+        && schoolData.chairmanUid == request.auth.uid;
+    }
+
+    function isApprovedMemberData(memberData, schoolCode, uid) {
+      return memberData.uid == uid
+        && memberData.schoolCode == schoolCode
+        && memberData.status == 'APPROVED'
+        && memberData.role in ['CHAIRMAN', 'TEACHER'];
+    }
+
+    function isVerifiedChairmanData(schoolData, memberData, schoolCode) {
+      return isSchoolChairmanData(schoolData, schoolCode)
+        && isApprovedMemberData(memberData, schoolCode, request.auth.uid)
+        && memberData.role == 'CHAIRMAN';
+    }
+
+    function isApprovedTeacherData(schoolData, memberData, schoolCode) {
+      return schoolData.schoolCode == schoolCode
+        && isApprovedMemberData(memberData, schoolCode, request.auth.uid)
+        && memberData.role == 'TEACHER';
+    }
+
+    function isApprovedSchoolMemberData(schoolData, memberData, schoolCode) {
+      return isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        || isApprovedTeacherData(schoolData, memberData, schoolCode);
+    }
+
+    function isConversationParticipantData(convData) {
+      return ('participantUids' in convData)
+        && convData.participantUids is list
+        && request.auth.uid in convData.participantUids;
+    }
+
+    function canAccessApprovedConversationData(schoolData, memberData, convData, schoolCode) {
+      return isApprovedSchoolMemberData(schoolData, memberData, schoolCode)
+        && (
+          isConversationParticipantData(convData)
+          || (
+            isVerifiedChairmanData(schoolData, memberData, schoolCode)
+            && ('conversationType' in convData)
+            && convData.conversationType in ['GROUP', 'BROADCAST']
+          )
+        );
+    }
+
+    function isSchoolChairman(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && isSchoolChairmanData(getSchool(schoolCode), schoolCode);
+    }
+
+    function isVerifiedChairmanMember(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && isVerifiedChairmanData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode
+        );
+    }
+
+    function isApprovedTeacherMember(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && isApprovedTeacherData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode
+        );
+    }
+
+    function isApprovedSchoolMember(schoolCode) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && isApprovedSchoolMemberData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode
+        );
+    }
+
+    function isApprovedSchoolMemberWithRole(schoolCode, expectedRole) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && isApprovedSchoolMemberWithRoleData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode,
+          expectedRole
+        );
+    }
+
+    function isApprovedSchoolMemberWithRoleData(schoolData, memberData, schoolCode, expectedRole) {
+      return isApprovedSchoolMemberData(schoolData, memberData, schoolCode)
+        && memberData.role == expectedRole;
+    }
+
+    function isApprovedMemberRecord(schoolCode, targetUid) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(targetUid))
+        && isApprovedMemberData(getMember(schoolCode, targetUid), schoolCode, targetUid);
+    }
+
+    function isConversationParticipant(schoolCode, conversationId) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId))
+        && isConversationParticipantData(getConversation(schoolCode, conversationId));
+    }
+
+    function canAccessApprovedConversation(schoolCode, conversationId) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId))
+        && canAccessApprovedConversationData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          getConversation(schoolCode, conversationId),
+          schoolCode
+        );
+    }
+
+    function canReadConversationDocData(schoolData, memberData, schoolCode, convData) {
+      return isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        || (
+          isApprovedTeacherData(schoolData, memberData, schoolCode)
+          && isConversationParticipantData(convData)
+        );
+    }
+
+    function canReadConversationDoc(schoolCode, convData) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && canReadConversationDocData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode,
+          convData
+        );
+    }
+
+    function canCreateConversationData(schoolData, memberData, schoolCode, convData) {
+      return (
+        isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        && (
+          convData.conversationType != 'DIRECT'
+          || (
+            convData.participantUids.size() == 2
+            && request.auth.uid in convData.participantUids
+            && isApprovedMemberRecord(schoolCode, convData.participantUids[0])
+            && isApprovedMemberRecord(schoolCode, convData.participantUids[1])
+          )
+        )
+      )
+      || (
+        isApprovedTeacherData(schoolData, memberData, schoolCode)
+        && convData.conversationType == 'DIRECT'
+        && convData.participantUids.size() == 2
+        && request.auth.uid in convData.participantUids
+        && isApprovedMemberRecord(schoolCode, convData.participantUids[0])
+        && isApprovedMemberRecord(schoolCode, convData.participantUids[1])
+      );
+    }
+
+    function canCreateConversation(schoolCode, convData) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && canCreateConversationData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode,
+          convData
+        );
+    }
+
+    function canUpdateConversationPreviewData(schoolData, memberData, schoolCode, existingData, incomingData) {
+      return isApprovedSchoolMemberData(schoolData, memberData, schoolCode)
+        && (
+          isConversationParticipantData(existingData)
+          || (
+            isVerifiedChairmanData(schoolData, memberData, schoolCode)
+            && ('conversationType' in existingData)
+            && existingData.conversationType in ['GROUP', 'BROADCAST']
+          )
+        )
+        && (!('participantUids' in existingData) || incomingData.participantUids == existingData.participantUids)
+        && incomingData.lastMessageText is string
+        && incomingData.lastMessageText.size() >= 1
+        && incomingData.lastMessageText.size() <= 500
+        && incomingData.lastMessagePriority is string
+        && incomingData.lastMessagePriority in ['NORMAL', 'HIGH', 'CRITICAL', 'SAFETY_CONFIRMATION']
+        && incomingData.lastSenderUid is string
+        && isValidId(incomingData.lastSenderUid)
+        && incomingData.lastSenderUid == request.auth.uid
+        && incomingData.lastSenderName is string
+        && incomingData.lastSenderName.size() >= 2
+        && incomingData.lastSenderName.size() <= 120
+        && incomingData.lastMessageAt == request.time
+        && incomingData.diff(existingData).affectedKeys().hasOnly([
+          'lastMessageText', 'lastMessagePriority', 'lastSenderUid',
+          'lastSenderName', 'lastMessageAt', 'updatedAt'
+        ]);
+    }
+
+    function canUpdateConversationMetaData(schoolData, memberData, schoolCode, conversationId, existingData, incomingData) {
+      return isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        && isValidConversation(incomingData, schoolCode, conversationId)
+        && incomingData.diff(existingData).affectedKeys().hasOnly([
+          'title', 'description', 'participantUids', 'updatedAt'
+        ]);
+    }
+
+    function canUpdateConversationData(schoolData, memberData, schoolCode, conversationId, existingData, incomingData) {
+      return canUpdateConversationPreviewData(
+          schoolData,
+          memberData,
+          schoolCode,
+          existingData,
+          incomingData
+        )
+        || canUpdateConversationMetaData(
+          schoolData,
+          memberData,
+          schoolCode,
+          conversationId,
+          existingData,
+          incomingData
+        );
+    }
+
+    function canUpdateConversation(schoolCode, conversationId, existingData, incomingData) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && canUpdateConversationData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode,
+          conversationId,
+          existingData,
+          incomingData
+        );
+    }
+
+    function canReadConversationMessagesData(schoolData, memberData, schoolCode, conversationId) {
+      return isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        || (
+          isApprovedTeacherData(schoolData, memberData, schoolCode)
+          && isConversationParticipant(schoolCode, conversationId)
+        );
+    }
+
+    function canReadConversationMessages(schoolCode, conversationId) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && canReadConversationMessagesData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          schoolCode,
+          conversationId
+        );
+    }
+
+    function canCreateMessageInConversationData(schoolData, memberData, convData, schoolCode, msgData) {
+      return isApprovedSchoolMemberData(schoolData, memberData, schoolCode)
+        && (
+          isConversationParticipantData(convData)
+          || (
+            isVerifiedChairmanData(schoolData, memberData, schoolCode)
+            && ('conversationType' in convData)
+            && convData.conversationType in ['GROUP', 'BROADCAST']
+          )
+        )
+        && msgData.senderRole == memberData.role
+        && (
+          isVerifiedChairmanData(schoolData, memberData, schoolCode)
+          || (
+            msgData.kind in ['CHAT', 'SAFETY_UPDATE', 'LOCATION_SHARE', 'INCIDENT_REPORT', 'STUDENT_HEADCOUNT']
+            && msgData.priority == 'NORMAL'
+            && msgData.requiresAck == false
+          )
+        );
+    }
+
+    function canCreateConversationMessage(schoolCode, conversationId, msgData) {
+      return exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId))
+        && canCreateMessageInConversationData(
+          getSchool(schoolCode),
+          getMember(schoolCode, request.auth.uid),
+          getConversation(schoolCode, conversationId),
+          schoolCode,
+          msgData
+        );
+    }
+
+    function canAcknowledgeBroadcastMessageData(msgData, schoolCode, conversationId) {
+      return msgData.requiresAck == true
+        && (
+          isConversationParticipant(schoolCode, conversationId)
+          || request.auth.uid in msgData.targetUids
+        );
+    }
+
+    function canCreateBroadcastAcknowledgement(schoolCode, conversationId, messageId) {
+      return isApprovedTeacherMember(schoolCode)
+        && exists(/databases/$(database)/documents/schools/$(schoolCode)/conversations/$(conversationId)/messages/$(messageId))
+        && canAcknowledgeBroadcastMessageData(
+          getConversationMessage(schoolCode, conversationId, messageId),
+          schoolCode,
+          conversationId
+        );
+    }
+
+    function canReadConversationReadStateData(schoolData, memberData, schoolCode, conversationId, targetUid) {
+      return targetUid == request.auth.uid
+        || isVerifiedChairmanData(schoolData, memberData, schoolCode)
+        || (
+          isApprovedTeacherData(schoolData, memberData, schoolCode)
+          && isConversationParticipant(schoolCode, conversationId)
+        );
+    }
+
+    function canReadConversationReadState(schoolCode, conversationId, targetUid) {
+      return targetUid == request.auth.uid
+        || (
+          exists(/databases/$(database)/documents/schools/$(schoolCode))
+          && exists(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid))
+          && canReadConversationReadStateData(
+            getSchool(schoolCode),
+            getMember(schoolCode, request.auth.uid),
+            schoolCode,
+            conversationId,
+            targetUid
+          )
+        );
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // 0. Per-User School Lookup Index: /users/{uid}
+    match /users/{uid} {
+      allow get: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserAuthIndex(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(incoming().primarySchoolCode)/members/$(uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserAuthIndex(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(incoming().primarySchoolCode)/members/$(uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['primarySchoolCode', 'fullName', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 0b. Non-sensitive School Directory Lookup: /schoolDirectory/{schoolCode}
+    match /schoolDirectory/{schoolCode} {
+      allow get: if isVerifiedUser() && isValidSchoolCode(schoolCode);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidPublicSchoolLookup(incoming(), schoolCode)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+        && getSchoolAfter(schoolCode).chairmanUid == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidPublicSchoolLookup(incoming(), schoolCode)
+        && isVerifiedChairmanMember(schoolCode)
+        && incoming().schoolCode == existing().schoolCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'schoolType', 'city', 'district', 'state', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 1. Institutions: /schools/{schoolCode}
+    match /schools/{schoolCode} {
+      allow get: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isApprovedSchoolMember(schoolCode);
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidSchoolInstitution(incoming(), schoolCode)
+        && incoming().chairmanUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/schools/$(schoolCode))
+        && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/members/$(request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidSchoolCode(schoolCode)
+        && isValidSchoolInstitution(incoming(), schoolCode)
+        && existing().chairmanUid == request.auth.uid
+        && isVerifiedChairmanMember(schoolCode)
+        && incoming().schoolCode == existing().schoolCode
+        && incoming().chairmanUid == existing().chairmanUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName', 'chairmanName', 'schoolType', 'chairmanDesignation',
+          'state', 'district', 'city', 'fullAddress', 'pinCode', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // 2. Institution Members: /schools/{schoolCode}/members/{uid}
+      match /members/{uid} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && (request.auth.uid == uid || isVerifiedChairmanMember(schoolCode));
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || resource.data.uid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && isValidInstitutionMember(incoming(), schoolCode, uid)
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+          && (
+            (
+              incoming().role == 'CHAIRMAN'
+              && getSchoolAfter(schoolCode).chairmanUid == request.auth.uid
+              && (!('chairmanUid' in incoming()) || incoming().chairmanUid == request.auth.uid)
+              && incoming().status == 'APPROVED'
+            )
+            || (
+              incoming().role == 'TEACHER'
+              && getSchoolAfter(schoolCode).chairmanUid != request.auth.uid
+              && !('chairmanUid' in incoming())
+              && incoming().status == 'PENDING'
+            )
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && isValidInstitutionMember(incoming(), schoolCode, uid)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().schoolCode == existing().schoolCode
+          && (('chairmanUid' in incoming()) == ('chairmanUid' in existing()))
+          && (!('chairmanUid' in existing()) || incoming().chairmanUid == existing().chairmanUid)
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Member updates own non-privileged profile details
+            (
+              request.auth.uid == uid
+              && existing().status in ['PENDING', 'APPROVED']
+              && incoming().status == existing().status
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'fullName', 'designation', 'assignedLocation', 'subject', 'schoolName', 'updatedAt'
+              ])
+            )
+            ||
+            // Action 2: Institution Chairman approves, rejects, or revokes a Teacher
+            (
+              request.auth.uid != uid
+              && isVerifiedChairmanMember(schoolCode)
+              && existing().role == 'TEACHER'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && (
+                (existing().status == 'PENDING' && incoming().status in ['APPROVED', 'REJECTED'])
+                || (existing().status == 'APPROVED' && incoming().status == 'REVOKED')
+                || (existing().status in ['REJECTED', 'REVOKED'] && incoming().status == 'APPROVED')
+              )
+            )
+          );
+
+        allow delete: if false;
+
+        // 3. Isolated PII Contact Subcollection: /schools/{schoolCode}/members/{uid}/private/contact
+        match /private/{contactDocId} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(uid)
+            && contactDocId == 'contact'
+            && (request.auth.uid == uid || isVerifiedChairmanMember(schoolCode));
+
+          allow list: if false;
+
+          allow create, update: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(uid)
+            && contactDocId == 'contact'
+            && isValidMemberPrivateContact(incoming(), schoolCode, uid)
+            && request.auth.uid == uid
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/members/$(uid))
+            && (
+              !('chairmanUid' in incoming())
+              || (
+                existsAfter(/databases/$(database)/documents/schools/$(schoolCode))
+                && incoming().chairmanUid == getSchoolAfter(schoolCode).chairmanUid
+              )
+            );
+
+          allow delete: if false;
+        }
+      }
+
+      // 4. Emergency Broadcast Alerts: /schools/{schoolCode}/alerts/{alertId}
+      match /alerts/{alertId} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(alertId)
+          && existing().schoolCode == schoolCode
+          && existing().alertId == alertId
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || (
+              isApprovedTeacherMember(schoolCode)
+              && request.auth.uid in existing().recipientUids
+            )
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && (
+            (isVerifiedChairmanMember(schoolCode) && resource.data.senderUid == request.auth.uid)
+            || (
+              isApprovedTeacherMember(schoolCode)
+              && request.auth.uid in resource.data.recipientUids
+            )
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(alertId)
+          && isValidEmergencyBroadcastAlert(incoming(), schoolCode, alertId)
+          && incoming().senderUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isVerifiedChairmanMember(schoolCode);
+
+        // Emergency announcements are strictly immutable once created
+        allow update: if false;
+        allow delete: if false;
+
+        // 5. Per-Teacher Delivery & Acknowledgement Receipts:
+        //    /schools/{schoolCode}/alerts/{alertId}/receipts/{teacherUid}
+        match /receipts/{teacherUid} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && existing().schoolCode == schoolCode
+            && existing().alertId == alertId
+            && existing().teacherUid == teacherUid
+            && (
+              (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+              || isVerifiedChairmanMember(schoolCode)
+            );
+
+          allow list: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && resource.data.schoolCode == schoolCode
+            && resource.data.alertId == alertId
+            && (
+              (isVerifiedChairmanMember(schoolCode) && resource.data.senderUid == request.auth.uid)
+              || (isApprovedTeacherMember(schoolCode) && resource.data.teacherUid == request.auth.uid)
+            );
+
+          // Chairman creates initial pending receipts atomically alongside the alert
+          allow create: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && isValidAlertDeliveryReceipt(incoming(), schoolCode, alertId, teacherUid)
+            && incoming().senderUid == request.auth.uid
+            && incoming().delivered == false
+            && incoming().acknowledged == false
+            && !('deliveredAt' in incoming())
+            && !('acknowledgedAt' in incoming())
+            && incoming().updatedAt == request.time
+            && isVerifiedChairmanMember(schoolCode)
+            && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/alerts/$(alertId))
+            && getAfter(/databases/$(database)/documents/schools/$(schoolCode)/alerts/$(alertId)).data.senderUid == request.auth.uid;
+
+          // Tier 2 Action-based updates strictly scoped to the approved target Teacher
+          allow update: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(alertId)
+            && isValidId(teacherUid)
+            && existing().schoolCode == schoolCode
+            && existing().alertId == alertId
+            && existing().teacherUid == teacherUid
+            && isValidAlertDeliveryReceipt(incoming(), schoolCode, alertId, teacherUid)
+            && incoming().alertId == existing().alertId
+            && incoming().schoolCode == existing().schoolCode
+            && incoming().senderUid == existing().senderUid
+            && incoming().teacherUid == existing().teacherUid
+            && incoming().teacherName == existing().teacherName
+            && incoming().updatedAt == request.time
+            && request.auth.uid == teacherUid
+            && isApprovedTeacherMember(schoolCode)
+            && (
+              // Action 1: Mark Delivered when Teacher client receives broadcast
+              (
+                existing().delivered == false
+                && incoming().delivered == true
+                && incoming().deliveredAt == request.time
+                && incoming().acknowledged == existing().acknowledged
+                && incoming().diff(existing()).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'updatedAt'])
+              )
+              ||
+              // Action 2: Teacher clicks ACKNOWLEDGE (terminal lock once acknowledged == true)
+              (
+                existing().acknowledged == false
+                && incoming().acknowledged == true
+                && incoming().acknowledgedAt == request.time
+                && incoming().delivered == true
+                && (
+                  (existing().delivered == true && incoming().deliveredAt == existing().deliveredAt
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'acknowledgedAt', 'updatedAt']))
+                  ||
+                  (existing().delivered == false && incoming().deliveredAt == request.time
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'acknowledged', 'acknowledgedAt', 'updatedAt']))
+                )
+              )
+            );
+
+          allow delete: if false;
+        }
+      }
+
+      // =======================================================================
+      // 6. Real-Time Messaging Presence & Directory (No PII):
+      //    /schools/{schoolCode}/presence/{uid}
+      // =======================================================================
+      match /presence/{uid} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && existing().schoolCode == schoolCode
+          && existing().uid == uid
+          && isApprovedSchoolMember(schoolCode);
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && isApprovedSchoolMember(schoolCode);
+
+        allow create, update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidSchoolPresence(incoming(), schoolCode, uid)
+          && incoming().lastActiveAt == request.time
+          && incoming().updatedAt == request.time
+          && isApprovedSchoolMemberWithRole(schoolCode, incoming().role);
+
+        allow delete: if false;
+      }
+
+      // =======================================================================
+      // 7. School Conversations (Direct 1-to-1, Group, Broadcast Channels):
+      //    /schools/{schoolCode}/conversations/{conversationId}
+      // =======================================================================
+      match /conversations/{conversationId} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(conversationId)
+          && existing().schoolCode == schoolCode
+          && existing().conversationId == conversationId
+          && canReadConversationDoc(schoolCode, existing());
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && canReadConversationDoc(schoolCode, resource.data);
+
+        allow create: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(conversationId)
+          && isValidConversation(incoming(), schoolCode, conversationId)
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().lastMessageAt == request.time
+          && canCreateConversation(schoolCode, incoming());
+
+        allow update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(conversationId)
+          && existing().schoolCode == schoolCode
+          && incoming().schoolCode == existing().schoolCode
+          && (!('conversationId' in existing()) || (existing().conversationId == conversationId && incoming().conversationId == existing().conversationId))
+          && incoming().conversationType == existing().conversationType
+          && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+          && (!('createdByName' in existing()) || incoming().createdByName == existing().createdByName)
+          && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+          && incoming().updatedAt == request.time
+          && canUpdateConversation(schoolCode, conversationId, existing(), incoming());
+
+        allow delete: if false;
+
+        // 8. Conversation Messages (Immutable):
+        //    /schools/{schoolCode}/conversations/{conversationId}/messages/{messageId}
+        match /messages/{messageId} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && existing().schoolCode == schoolCode
+            && existing().conversationId == conversationId
+            && existing().messageId == messageId
+            && canReadConversationMessages(schoolCode, conversationId);
+
+          allow list: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && resource.data.schoolCode == schoolCode
+            && resource.data.conversationId == conversationId
+            && canReadConversationMessages(schoolCode, conversationId);
+
+          allow create: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isValidConversationMessage(incoming(), schoolCode, conversationId, messageId)
+            && incoming().senderUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && canCreateConversationMessage(schoolCode, conversationId, incoming());
+
+          allow update: if false;
+          allow delete: if false;
+
+          // 9. Explicit Teacher Broadcast Acknowledgements (Separate from Read Receipts):
+          //    /schools/{schoolCode}/conversations/{conversationId}/messages/{messageId}/acknowledgements/{teacherUid}
+          match /acknowledgements/{teacherUid} {
+            allow get: if isVerifiedUser()
+              && isValidSchoolCode(schoolCode)
+              && isValidId(conversationId)
+              && isValidId(messageId)
+              && isValidId(teacherUid)
+              && existing().schoolCode == schoolCode
+              && existing().conversationId == conversationId
+              && existing().messageId == messageId
+              && existing().teacherUid == teacherUid
+              && (
+                isVerifiedChairmanMember(schoolCode)
+                || (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+              );
+
+            allow list: if isVerifiedUser()
+              && isValidSchoolCode(schoolCode)
+              && isValidId(conversationId)
+              && isValidId(messageId)
+              && resource.data.schoolCode == schoolCode
+              && resource.data.conversationId == conversationId
+              && resource.data.messageId == messageId
+              && (
+                isVerifiedChairmanMember(schoolCode)
+                || (resource.data.teacherUid == request.auth.uid && isApprovedTeacherMember(schoolCode))
+              );
+
+            allow create: if isVerifiedUser()
+              && isValidSchoolCode(schoolCode)
+              && isValidId(conversationId)
+              && isValidId(messageId)
+              && isValidId(teacherUid)
+              && isValidMessageAcknowledgement(incoming(), schoolCode, conversationId, messageId, teacherUid)
+              && request.auth.uid == teacherUid
+              && incoming().teacherUid == request.auth.uid
+              && incoming().acknowledgedAt == request.time
+              && canCreateBroadcastAcknowledgement(schoolCode, conversationId, messageId);
+
+            allow update: if false;
+            allow delete: if false;
+          }
+        }
+
+        // 10. Per-User Conversation Delivery & Read Watermarks:
+        //     /schools/{schoolCode}/conversations/{conversationId}/readStates/{uid}
+        match /readStates/{uid} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && isValidId(uid)
+            && existing().schoolCode == schoolCode
+            && existing().conversationId == conversationId
+            && existing().uid == uid
+            && canReadConversationReadState(schoolCode, conversationId, uid);
+
+          allow list: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && resource.data.schoolCode == schoolCode
+            && resource.data.conversationId == conversationId
+            && canReadConversationReadState(schoolCode, conversationId, resource.data.uid);
+
+          allow create: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && isValidId(uid)
+            && request.auth.uid == uid
+            && isValidConversationReadState(incoming(), schoolCode, conversationId, uid)
+            && incoming().lastDeliveredAt == request.time
+            && (!('lastReadAt' in incoming()) || incoming().lastReadAt == request.time)
+            && incoming().updatedAt == request.time
+            && canAccessApprovedConversation(schoolCode, conversationId);
+
+          allow update: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(conversationId)
+            && isValidId(uid)
+            && request.auth.uid == uid
+            && existing().schoolCode == schoolCode
+            && existing().conversationId == conversationId
+            && existing().uid == uid
+            && isValidConversationReadState(incoming(), schoolCode, conversationId, uid)
+            && incoming().lastDeliveredAt == request.time
+            && (
+              !('lastReadAt' in incoming())
+              || incoming().lastReadAt == request.time
+              || ('lastReadAt' in existing() && incoming().lastReadAt == existing().lastReadAt)
+            )
+            && incoming().updatedAt == request.time
+            && canAccessApprovedConversation(schoolCode, conversationId);
+
+          allow delete: if false;
+        }
+      }
+
+      // =======================================================================
+      // 11. Teacher Live Safety Reporting Console & Transition History:
+      //     /schools/{schoolCode}/safetyReports/{teacherUid}
+      // =======================================================================
+      match /safetyReports/{teacherUid} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(teacherUid)
+          && existing().schoolCode == schoolCode
+          && existing().uid == teacherUid
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && (
+            isVerifiedChairmanMember(schoolCode)
+            || (resource.data.uid == request.auth.uid && isApprovedTeacherMember(schoolCode))
+          );
+
+        allow create, update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(teacherUid)
+          && isValidTeacherSafetyReport(incoming(), schoolCode, teacherUid)
+          && incoming().updatedAt == request.time
+          && (
+            (
+              request.auth.uid == teacherUid
+              && isApprovedTeacherMember(schoolCode)
+              && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+            )
+            || (
+              isVerifiedChairmanMember(schoolCode)
+              && incoming().status == 'NOT_RESPONDED'
+              && incoming().updatedByUid == request.auth.uid
+              && incoming().locationConsent == 'SKIPPED'
+              && isApprovedMemberRecord(schoolCode, teacherUid)
+            )
+          );
+
+        allow delete: if false;
+
+        match /history/{historyId} {
+          allow get: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(teacherUid)
+            && isValidId(historyId)
+            && existing().schoolCode == schoolCode
+            && existing().uid == teacherUid
+            && existing().historyId == historyId
+            && (
+              isVerifiedChairmanMember(schoolCode)
+              || (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+            );
+
+          allow list: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(teacherUid)
+            && resource.data.schoolCode == schoolCode
+            && resource.data.uid == teacherUid
+            && (
+              isVerifiedChairmanMember(schoolCode)
+              || (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+            );
+
+          allow create: if isVerifiedUser()
+            && isValidSchoolCode(schoolCode)
+            && isValidId(teacherUid)
+            && isValidId(historyId)
+            && isValidSafetyHistoryEntry(incoming(), schoolCode, teacherUid, historyId)
+            && incoming().changedByUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && existsAfter(/databases/$(database)/documents/schools/$(schoolCode)/safetyReports/$(teacherUid))
+            && (
+              (request.auth.uid == teacherUid && isApprovedTeacherMember(schoolCode))
+              || (isVerifiedChairmanMember(schoolCode) && incoming().newStatus == 'NOT_RESPONDED')
+            );
+
+          allow update: if false;
+          allow delete: if false;
+        }
+      }
+
+      // =======================================================================
+      // 12. User Device Notification Tokens (Optional Web Push):
+      //     /schools/{schoolCode}/userDevices/{deviceId}
+      // =======================================================================
+      match /userDevices/{deviceId} {
+        allow get: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(deviceId)
+          && existing().schoolCode == schoolCode
+          && existing().uid == request.auth.uid;
+
+        allow list: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && resource.data.schoolCode == schoolCode
+          && resource.data.uid == request.auth.uid;
+
+        allow create, update: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(deviceId)
+          && isValidUserDeviceToken(incoming(), schoolCode, deviceId)
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && isApprovedSchoolMember(schoolCode);
+
+        allow delete: if isVerifiedUser()
+          && isValidSchoolCode(schoolCode)
+          && isValidId(deviceId)
+          && existing().schoolCode == schoolCode
+          && existing().uid == request.auth.uid;
+      }
+    }
+  }
+}

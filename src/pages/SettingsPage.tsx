@@ -15,8 +15,6 @@ import {
 
 export const SettingsPage: React.FC = () => {
   const {
-    isSirenPlaying,
-    toggleSiren,
     resetSatelliteMapToDefault,
   } = useApp();
 
@@ -41,24 +39,24 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-white shadow">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-white shadow shrink-0">
               <Settings className="w-4 h-4" />
             </div>
-            <h1 className="text-xl font-bold text-white">CAMPUS EMERGENCY SETTINGS</h1>
+            <h1 className="text-lg sm:text-xl font-bold text-white">CAMPUS EMERGENCY SETTINGS</h1>
             <span className="text-xs bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded font-mono">
               System Configuration
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Configure school profile parameters, emergency contact directories, audio siren alarm settings, and reset mock drill states.
+            Configure school profile parameters, emergency contact directories, and reset mock states.
           </p>
         </div>
 
         {savedFeedback && (
-          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg flex items-center gap-1.5 self-start md:self-auto shrink-0">
             <Check className="w-4 h-4" />
             <span>Settings Saved Locally</span>
           </span>
@@ -67,7 +65,7 @@ export const SettingsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Institutional Profile Form */}
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-800">
             <Building2 className="w-4 h-4 text-blue-400" />
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">
@@ -84,7 +82,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={institutionName}
                 onChange={(e) => setInstitutionName(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base md:text-xs text-white focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -97,7 +95,7 @@ export const SettingsPage: React.FC = () => {
                   type="text"
                   value={affiliationCode}
                   onChange={(e) => setAffiliationCode(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base md:text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -109,7 +107,7 @@ export const SettingsPage: React.FC = () => {
                   type="text"
                   value={districtState}
                   onChange={(e) => setDistrictState(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base md:text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -123,7 +121,7 @@ export const SettingsPage: React.FC = () => {
                   type="text"
                   value={incidentCommander}
                   onChange={(e) => setIncidentCommander(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base md:text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -135,7 +133,7 @@ export const SettingsPage: React.FC = () => {
                   type="text"
                   value={campusArea}
                   onChange={(e) => setCampusArea(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base md:text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -143,92 +141,63 @@ export const SettingsPage: React.FC = () => {
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold flex items-center gap-1.5 shadow-md"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>Save Profile Changes</span>
               </button>
             </div>
           </form>
-
-          {/* Siren Hardware & Audio Drill Simulation */}
-          <div className="pt-4 border-t border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-amber-400" />
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                  Audible Emergency Siren Alarm (Web Audio Synthesis)
-                </h4>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400">550Hz ~ 880Hz Warble</span>
-            </div>
-
-            <p className="text-xs text-slate-400">
-              Test the synthesized frequency modulator simulating high-decibel campus loudspeakers during emergency fire, earthquake, and cyclone evacuation drills.
-            </p>
-
-            <button
-              onClick={toggleSiren}
-              className={`px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${
-                isSirenPlaying
-                  ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/40 animate-pulse'
-                  : 'bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700'
-              }`}
-            >
-              <Volume2 className="w-4 h-4 text-amber-400" />
-              <span>{isSirenPlaying ? 'Stop Siren Audio Test' : 'Run 10-Second Siren Test'}</span>
-            </button>
-          </div>
         </div>
 
         {/* Right Column: Emergency Helplines & System Reset */}
         <div className="lg:col-span-5 space-y-5">
           {/* Official Indian Emergency Contacts Directory */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
-              <Phone className="w-4 h-4 text-emerald-400" />
+              <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                 Emergency Speed-Dial Directory (India)
               </h3>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between border border-slate-800">
-                <div>
+              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between gap-2 border border-slate-800">
+                <div className="min-w-0">
                   <div className="font-bold text-white">Unified Emergency Helpline</div>
                   <div className="text-[11px] text-slate-400">Police, Fire & Ambulance</div>
                 </div>
-                <span className="text-sm font-mono font-bold text-rose-400">112</span>
+                <span className="text-sm font-mono font-bold text-rose-400 shrink-0">112</span>
               </div>
 
-              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between border border-slate-800">
-                <div>
+              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between gap-2 border border-slate-800">
+                <div className="min-w-0">
                   <div className="font-bold text-white">NDMA Disaster Relief Helpline</div>
                   <div className="text-[11px] text-slate-400">National Disaster Management Authority</div>
                 </div>
-                <span className="text-sm font-mono font-bold text-amber-400">1078</span>
+                <span className="text-sm font-mono font-bold text-amber-400 shrink-0">1078</span>
               </div>
 
-              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between border border-slate-800">
-                <div>
+              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between gap-2 border border-slate-800">
+                <div className="min-w-0">
                   <div className="font-bold text-white">State Disaster Operations Centre</div>
                   <div className="text-[11px] text-slate-400">Karnataka State Disaster Management</div>
                 </div>
-                <span className="text-sm font-mono font-bold text-blue-400">1070</span>
+                <span className="text-sm font-mono font-bold text-blue-400 shrink-0">1070</span>
               </div>
 
-              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between border border-slate-800">
-                <div>
+              <div className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between gap-2 border border-slate-800">
+                <div className="min-w-0">
                   <div className="font-bold text-white">Child Helpline India</div>
                   <div className="text-[11px] text-slate-400">Ministry of Women & Child Development</div>
                 </div>
-                <span className="text-sm font-mono font-bold text-emerald-400">1098</span>
+                <span className="text-sm font-mono font-bold text-emerald-400 shrink-0">1098</span>
               </div>
             </div>
           </div>
 
           {/* Demo Reset Card */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
               <RotateCcw className="w-4 h-4 text-slate-400" />
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">

@@ -57,33 +57,34 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-950/85 backdrop-blur-sm animate-in fade-in">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
         {/* Modal Controls Header (Hidden in Print) */}
-        <div className="no-print p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center">
+        <div className="no-print p-3.5 sm:p-4 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">Printable Evacuation Status Report</h3>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white truncate">Printable Evacuation Status Report</h3>
               <p className="text-[11px] text-slate-400">
                 Official PDF summary of all assigned Exit Gates and Assembly Points
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handlePrint}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-600/30 transition-transform active:scale-95"
+              className="px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-0 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-600/30 transition-transform active:scale-95 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Print / Save as PDF</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Close evacuation report"
             >
               <X className="w-5 h-5" />
             </button>
@@ -91,10 +92,10 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
         </div>
 
         {/* Printable Document Sheet View */}
-        <div className="p-6 sm:p-8 overflow-y-auto bg-slate-900 text-slate-100 print:p-0 print:bg-white print:text-slate-900">
+        <div className="p-3 sm:p-8 overflow-y-auto flex-1 bg-slate-900 text-slate-100 print:p-0 print:bg-white print:text-slate-900">
           <div
             id="printable-evacuation-report"
-            className="space-y-6 max-w-3xl mx-auto bg-white text-slate-900 p-8 rounded-xl shadow-lg print:shadow-none print:p-0 print:m-0"
+            className="space-y-6 max-w-3xl mx-auto bg-white text-slate-900 p-4 sm:p-8 rounded-xl shadow-lg print:shadow-none print:p-0 print:m-0"
           >
             {/* Header / Institutional Masthead */}
             <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -166,7 +167,7 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border border-slate-200">
+                <table className="w-full min-w-[480px] text-left text-xs border border-slate-200">
                   <thead className="bg-slate-100 text-slate-700 uppercase font-mono text-[10px]">
                     <tr>
                       <th className="py-2 px-2.5 border-b border-slate-200">Code</th>
@@ -226,7 +227,7 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border border-slate-200">
+                <table className="w-full min-w-[480px] text-left text-xs border border-slate-200">
                   <thead className="bg-slate-100 text-slate-700 uppercase font-mono text-[10px]">
                     <tr>
                       <th className="py-2 px-2.5 border-b border-slate-200">Code</th>
@@ -282,13 +283,13 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
                   {blockedZones.map((bz) => (
                     <div
                       key={bz.id}
-                      className="p-2 bg-red-50 border border-red-200 rounded flex items-center justify-between"
+                      className="p-2 bg-red-50 border border-red-200 rounded flex flex-wrap items-center justify-between gap-2"
                     >
                       <div>
                         <strong className="text-red-900">{bz.name}</strong>
                         <span className="text-slate-600 ml-2">({bz.reason})</span>
                       </div>
-                      <span className="text-[10px] font-bold font-mono text-red-700 bg-red-100 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-bold font-mono text-red-700 bg-red-100 px-1.5 py-0.5 rounded shrink-0">
                         Avoid: {bz.disasterType} Risk
                       </span>
                     </div>
@@ -298,7 +299,7 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
             )}
 
             {/* Official Certification / Signature Block */}
-            <div className="pt-6 border-t-2 border-slate-900 mt-6 grid grid-cols-2 gap-8 text-xs">
+            <div className="pt-6 border-t-2 border-slate-900 mt-6 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-6 sm:gap-8 text-xs">
               <div className="space-y-1">
                 <span className="text-slate-500 block text-[10px] uppercase font-mono">
                   Prepared & Verified By
@@ -308,7 +309,7 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
                 <div className="text-[10px] font-mono text-slate-400 mt-2">Signature Verified: ✓</div>
               </div>
 
-              <div className="space-y-1 text-right">
+              <div className="space-y-1 text-left sm:text-right print:text-right">
                 <span className="text-slate-500 block text-[10px] uppercase font-mono">
                   Approved by Incident Commander
                 </span>
@@ -327,21 +328,21 @@ export const EvacuationReportModal: React.FC<EvacuationReportModalProps> = ({
         </div>
 
         {/* Modal Footer Controls (Hidden in Print) */}
-        <div className="no-print p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between">
+        <div className="no-print p-3.5 sm:p-4 bg-slate-950/80 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <span className="text-xs text-slate-400 font-mono">
             Print preview ready · Click Print / Save as PDF to generate hard copy
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold"
+              className="px-4 py-2 min-h-[40px] sm:min-h-0 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
             >
               Close
             </button>
             <button
               onClick={handlePrint}
-              className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-md"
+              className="px-5 py-2 min-h-[40px] sm:min-h-0 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center gap-2 shadow-md cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Print / Save as PDF</span>

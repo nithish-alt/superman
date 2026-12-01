@@ -41,14 +41,14 @@ export const IndiaDisasterInfoPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-600/30">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-600/30 shrink-0">
               <Globe2 className="w-4 h-4" />
             </div>
-            <h1 className="text-xl font-bold text-white">INDIA DISASTER INFORMATION</h1>
-            <span className="text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30 px-2 py-0.5 rounded font-mono">
+            <h1 className="text-lg sm:text-xl font-bold text-white">INDIA DISASTER INFORMATION</h1>
+            <span className="text-xs bg-orange-500/20 text-orange-300 border border-orange-500/30 px-2 py-0.5 rounded font-mono shrink-0">
               National Cadastre
             </span>
           </div>
@@ -58,21 +58,21 @@ export const IndiaDisasterInfoPage: React.FC = () => {
         </div>
 
         {/* 3 DISASTER TABS */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-lg border border-slate-800">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 p-1 bg-slate-950 rounded-lg border border-slate-800 w-full md:w-auto">
           <button
             onClick={() => {
               setSelectedDisaster('Earthquake');
               const first = INDIA_DISASTER_EVENTS.find((e) => e.disasterType === 'Earthquake');
               if (first) setSelectedEventId(first.id);
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
               selectedDisaster === 'Earthquake'
                 ? 'bg-amber-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Activity className="w-3.5 h-3.5" />
-            <span>Earthquake</span>
+            <Activity className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Earthquake</span>
           </button>
 
           <button
@@ -81,14 +81,14 @@ export const IndiaDisasterInfoPage: React.FC = () => {
               const first = INDIA_DISASTER_EVENTS.find((e) => e.disasterType === 'Flood');
               if (first) setSelectedEventId(first.id);
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
               selectedDisaster === 'Flood'
                 ? 'bg-blue-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Droplets className="w-3.5 h-3.5" />
-            <span>Flood</span>
+            <Droplets className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Flood</span>
           </button>
 
           <button
@@ -97,14 +97,14 @@ export const IndiaDisasterInfoPage: React.FC = () => {
               const first = INDIA_DISASTER_EVENTS.find((e) => e.disasterType === 'Cyclone');
               if (first) setSelectedEventId(first.id);
             }}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
               selectedDisaster === 'Cyclone'
                 ? 'bg-rose-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Wind className="w-3.5 h-3.5" />
-            <span>Cyclone</span>
+            <Wind className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Cyclone</span>
           </button>
         </div>
       </div>
@@ -126,7 +126,7 @@ export const IndiaDisasterInfoPage: React.FC = () => {
           </div>
 
           {/* Stylized SVG Map of India */}
-          <div className="relative w-full h-[440px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center p-4">
+          <div className="relative w-full h-[320px] sm:h-[390px] lg:h-[440px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center p-3 sm:p-4">
             {/* Grid Coordinates Lines */}
             <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:20px_20px] opacity-40" />
 
@@ -212,10 +212,10 @@ export const IndiaDisasterInfoPage: React.FC = () => {
             })}
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
             <span className="flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-blue-400" />
-              <span>Click any state location pin on the map to view detailed emergency telemetry.</span>
+              <Info className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <span>Tap any state pin on the map to inspect emergency telemetry.</span>
             </span>
             <span className="font-mono text-slate-500">Source: NDMA / IMD / CWC</span>
           </div>
@@ -306,9 +306,9 @@ export const IndiaDisasterInfoPage: React.FC = () => {
                         : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 text-slate-300'
                     }`}
                   >
-                    <div>
-                      <div className="font-bold">{event.state} - {event.eventLocation}</div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate max-w-[220px]">
+                    <div className="min-w-0 flex-1 pr-2">
+                      <div className="font-bold truncate">{event.state} - {event.eventLocation}</div>
+                      <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate max-w-full sm:max-w-[220px]">
                         {event.latestReading}
                       </div>
                     </div>

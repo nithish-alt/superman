@@ -1,0 +1,738 @@
+{
+  "entities": {
+    "UserAuthIndex": {
+      "title": "UserAuthIndex",
+      "description": "Maps an authenticated Firebase Auth UID to their primary SURAKSHA institution code. Never used as an authorization role source.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "primarySchoolCode": {
+          "type": "string",
+          "description": "Primary uppercase school code associated with this account.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display name of the authenticated user.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "primarySchoolCode", "fullName", "createdAt", "updatedAt"]
+    },
+    "PublicSchoolLookup": {
+      "title": "PublicSchoolLookup",
+      "description": "Non-sensitive school lookup directory used by verified Teachers during registration without exposing Chairman UID or PII.",
+      "type": "object",
+      "properties": {
+        "schoolCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "schoolType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["schoolCode", "schoolName", "active", "createdAt", "updatedAt"]
+    },
+    "SchoolInstitution": {
+      "title": "SchoolInstitution",
+      "description": "Registered educational institution authorized for SURAKSHA emergency operations and alert broadcasting.",
+      "type": "object",
+      "properties": {
+        "schoolCode": {
+          "type": "string",
+          "description": "Unique uppercase institutional code.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Official registered name of the institution.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "chairmanUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the institutional Chairman.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chairmanName": {
+          "type": "string",
+          "description": "Display name of the Chairman.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "schoolType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "chairmanDesignation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the institution was initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "schoolCode",
+        "schoolName",
+        "chairmanUid",
+        "chairmanName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InstitutionMember": {
+      "title": "InstitutionMember",
+      "description": "Verified Chairman or Teacher membership record scoped to a single institution (no PII fields).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the member.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the Chairman or Teacher.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CHAIRMAN", "TEACHER"],
+          "description": "Institutional role within the SURAKSHA system."
+        },
+        "schoolCode": {
+          "type": "string",
+          "description": "Institution code to which the member belongs.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Official institution name.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "chairmanUid": {
+          "type": "string",
+          "description": "UID of the institution's Chairman for verified listing.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "designation": {
+          "type": "string",
+          "description": "Role designation or department.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "assignedLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED", "REVOKED"],
+          "description": "Membership authorization state enforced by Chairman approval."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member enrolled."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "role",
+        "schoolCode",
+        "schoolName",
+        "designation",
+        "status",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "MemberPrivateContact": {
+      "title": "MemberPrivateContact",
+      "description": "Isolated PII contact information (email and mobile) accessible only to the owner or institutional Chairman.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "schoolCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "chairmanUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "schoolCode", "updatedAt"]
+    },
+    "EmergencyBroadcastAlert": {
+      "title": "EmergencyBroadcastAlert",
+      "description": "Official institutional emergency announcement broadcast by an authenticated Chairman.",
+      "type": "object",
+      "properties": {
+        "alertId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["FIRE", "FLOOD", "EARTHQUAKE", "CYCLONE"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 1200
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["CRITICAL"]
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "schoolCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "recipientUids": {
+          "type": "array",
+          "description": "Bounded list (max 250) of eligible teacher UIDs belonging to this institution."
+        },
+        "totalRecipients": {
+          "type": "integer",
+          "description": "Count of eligible teachers targeted at broadcast time."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CREATED_NO_TEACHERS", "ACTIVE_BROADCAST"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "alertId",
+        "category",
+        "title",
+        "message",
+        "priority",
+        "senderUid",
+        "senderName",
+        "schoolCode",
+        "schoolName",
+        "recipientUids",
+        "totalRecipients",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlertDeliveryReceipt": {
+      "title": "AlertDeliveryReceipt",
+      "description": "Per-teacher delivery and acknowledgement tracking record for an emergency broadcast.",
+      "type": "object",
+      "properties": {
+        "alertId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "delivered": {
+          "type": "boolean"
+        },
+        "deliveredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "acknowledgedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "alertId",
+        "schoolCode",
+        "senderUid",
+        "teacherUid",
+        "teacherName",
+        "delivered",
+        "acknowledged",
+        "updatedAt"
+      ]
+    },
+    "SchoolPresence": {
+      "title": "SchoolPresence",
+      "description": "Real-time non-PII presence and institutional messaging directory status for approved school members.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["CHAIRMAN", "TEACHER"] },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedLocation": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "online": { "type": "boolean" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "schoolCode", "fullName", "role", "designation", "online", "lastActiveAt", "updatedAt"]
+    },
+    "SchoolConversation": {
+      "title": "SchoolConversation",
+      "description": "School-scoped direct, group, or broadcast emergency communication thread.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "conversationType": { "type": "string", "enum": ["DIRECT", "GROUP", "BROADCAST"] },
+        "channelCategory": {
+          "type": "string",
+          "enum": ["COMMAND", "ALL_STAFF", "CLASS_GROUP", "FLOOR_MARSHALS", "MEDICAL", "SECURITY", "BROADCAST", "DIRECT"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 300 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "participantUids": { "type": "array", "description": "Bounded list (1-250) of approved school member UIDs." },
+        "lastMessageText": { "type": "string", "maxLength": 500 },
+        "lastMessagePriority": { "type": "string", "enum": ["NORMAL", "HIGH", "CRITICAL", "SAFETY_CONFIRMATION"] },
+        "lastSenderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastSenderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "conversationId",
+        "schoolCode",
+        "conversationType",
+        "title",
+        "createdByUid",
+        "createdByName",
+        "participantUids",
+        "lastMessageAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Immutable school conversation message including chat, broadcasts, location check-ins, incident reports, and headcounts.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["CHAIRMAN", "TEACHER"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "kind": {
+          "type": "string",
+          "enum": ["CHAT", "EMERGENCY_BROADCAST", "SAFETY_UPDATE", "LOCATION_SHARE", "INCIDENT_REPORT", "STUDENT_HEADCOUNT"]
+        },
+        "priority": { "type": "string", "enum": ["NORMAL", "HIGH", "CRITICAL", "SAFETY_CONFIRMATION"] },
+        "requiresAck": { "type": "boolean" },
+        "category": {
+          "type": "string",
+          "enum": ["FIRE", "FLOOD", "EARTHQUAKE", "CYCLONE", "EVACUATION", "MEDICAL", "SECURITY", "SAFETY_CONFIRMATION", "GENERAL"]
+        },
+        "locationTag": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "affectedBuilding": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "affectedFloor": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "assemblyPoint": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "targetScopeLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "locationCapturedAtMs": { "type": "integer" },
+        "incidentType": {
+          "type": "string",
+          "enum": ["FIRE", "FLOODING", "EARTHQUAKE_DAMAGE", "BLOCKED_ROUTE", "INJURED_PERSONS", "OTHER_HAZARD"]
+        },
+        "attachmentName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "attachmentMimeType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "attachmentSizeBytes": { "type": "integer" },
+        "attachmentDataUrl": { "type": "string", "maxLength": 140000 },
+        "headcountTotal": { "type": "integer" },
+        "headcountEvacuated": { "type": "integer" },
+        "headcountMissing": { "type": "integer" },
+        "headcountNeedsAssistance": { "type": "integer" },
+        "targetUids": { "type": "array", "description": "Bounded list (0-250) of targeted recipient UIDs." },
+        "clientRequestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "messageId",
+        "conversationId",
+        "schoolCode",
+        "senderUid",
+        "senderName",
+        "senderRole",
+        "text",
+        "kind",
+        "priority",
+        "requiresAck",
+        "targetUids",
+        "clientRequestId",
+        "createdAt"
+      ]
+    },
+    "ConversationReadState": {
+      "title": "ConversationReadState",
+      "description": "Per-member delivery and read watermark for a conversation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastDeliveredAt": { "type": "string", "format": "date-time" },
+        "lastReadAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "schoolCode", "conversationId", "lastDeliveredAt", "updatedAt"]
+    },
+    "MessageAcknowledgement": {
+      "title": "MessageAcknowledgement",
+      "description": "Explicit compliance acknowledgement submitted by an approved teacher for a broadcast message.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "acknowledged": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "acknowledgedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "conversationId", "schoolCode", "teacherUid", "teacherName", "acknowledged", "acknowledgedAt"]
+    },
+    "TeacherSafetyReport": {
+      "title": "TeacherSafetyReport",
+      "description": "Live safety status report submitted by an approved teacher or reset for a drill by the Chairman.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "designation": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedLocation": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "building": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "floor": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["NOT_RESPONDED", "NEED_HELP", "REACHED_PLACE"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "assemblyPoint": { "type": "string", "maxLength": 140 },
+        "locationConsent": { "type": "string", "enum": ["GRANTED", "DENIED", "UNAVAILABLE", "SKIPPED"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "locationCapturedAtMs": { "type": "integer" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "schoolCode", "teacherName", "designation", "status", "locationConsent", "updatedAt"]
+    },
+    "SafetyTransitionHistoryEntry": {
+      "title": "SafetyTransitionHistoryEntry",
+      "description": "Immutable transition history entry for a teacher's live safety status updates.",
+      "type": "object",
+      "properties": {
+        "historyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "previousStatus": { "type": "string", "enum": ["NOT_RESPONDED", "NEED_HELP", "REACHED_PLACE"] },
+        "newStatus": { "type": "string", "enum": ["NOT_RESPONDED", "NEED_HELP", "REACHED_PLACE"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "assemblyPoint": { "type": "string", "maxLength": 140 },
+        "locationConsent": { "type": "string", "enum": ["GRANTED", "DENIED", "UNAVAILABLE", "SKIPPED"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "changedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "historyId",
+        "uid",
+        "teacherName",
+        "schoolCode",
+        "previousStatus",
+        "newStatus",
+        "locationConsent",
+        "changedByUid",
+        "createdAt"
+      ]
+    },
+    "UserDeviceToken": {
+      "title": "UserDeviceToken",
+      "description": "Optional Web Push / FCM device token registration scoped to an approved member.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "token": { "type": "string", "minLength": 20, "maxLength": 512 },
+        "platform": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "uid", "schoolCode", "token", "platform", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAuthIndex" },
+      "description": "Per-user school lookup pointer hydrated after Firebase Authentication."
+    },
+    "/schoolDirectory/{schoolCode}": {
+      "schema": { "$ref": "#/entities/PublicSchoolLookup" },
+      "description": "Non-sensitive school lookup directory for verified Teachers joining via School Code."
+    },
+    "/schools/{schoolCode}": {
+      "schema": { "$ref": "#/entities/SchoolInstitution" },
+      "description": "Registered institution records anchored by chairmanUid."
+    },
+    "/schools/{schoolCode}/members/{uid}": {
+      "schema": { "$ref": "#/entities/InstitutionMember" },
+      "description": "Verified Chairman and Teacher members belonging to the institution."
+    },
+    "/schools/{schoolCode}/members/{uid}/private/contact": {
+      "schema": { "$ref": "#/entities/MemberPrivateContact" },
+      "description": "PII-isolated contact record for institution members."
+    },
+    "/schools/{schoolCode}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/EmergencyBroadcastAlert" },
+      "description": "Emergency announcements broadcast by the institution Chairman."
+    },
+    "/schools/{schoolCode}/alerts/{alertId}/receipts/{teacherUid}": {
+      "schema": { "$ref": "#/entities/AlertDeliveryReceipt" },
+      "description": "Individual delivery and read/acknowledgement status per teacher."
+    },
+    "/schools/{schoolCode}/presence/{uid}": {
+      "schema": { "$ref": "#/entities/SchoolPresence" },
+      "description": "Real-time member presence and institutional messaging directory."
+    },
+    "/schools/{schoolCode}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/SchoolConversation" },
+      "description": "School direct, group, and broadcast messaging conversations."
+    },
+    "/schools/{schoolCode}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Immutable messages within a school conversation."
+    },
+    "/schools/{schoolCode}/conversations/{conversationId}/messages/{messageId}/acknowledgements/{teacherUid}": {
+      "schema": { "$ref": "#/entities/MessageAcknowledgement" },
+      "description": "Explicit teacher compliance acknowledgements for critical broadcasts."
+    },
+    "/schools/{schoolCode}/conversations/{conversationId}/readStates/{uid}": {
+      "schema": { "$ref": "#/entities/ConversationReadState" },
+      "description": "Per-member conversation delivery and read watermarks."
+    },
+    "/schools/{schoolCode}/safetyReports/{teacherUid}": {
+      "schema": { "$ref": "#/entities/TeacherSafetyReport" },
+      "description": "Live teacher safety accountability report."
+    },
+    "/schools/{schoolCode}/safetyReports/{teacherUid}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/SafetyTransitionHistoryEntry" },
+      "description": "Immutable audit log of teacher safety status changes."
+    },
+    "/schools/{schoolCode}/userDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/UserDeviceToken" },
+      "description": "Optional FCM web notification token per approved member device."
+    }
+  }
+}
